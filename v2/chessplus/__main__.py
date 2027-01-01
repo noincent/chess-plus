@@ -12,6 +12,8 @@ from .conversation import Reports
 from .demo import seed
 from .engine import replay, run, validate
 from .language import parse
+from .multilingual import detect_locale
+from .presentation import amount
 from .types import Clarify
 
 
@@ -32,6 +34,9 @@ def arguments():
     run = sub.add_parser("run", help="Apply a saved template to a compatible workspace")
     run.add_argument("file", type=Path)
     for parser in (ask, run):
+        parser.add_argument(
+            "--lang", choices=["en", "ru", "zh"], help="Display language (default: first question)"
+        )
         parser.add_argument("--json", action="store_true", help="Print JSON lines")
         parser.add_argument("--workspace", help="Demo ID (default studio)")
         output = parser.add_mutually_exclusive_group()
@@ -125,28 +130,34 @@ def main(args, tmp):
     key = args.workspace or workspaces[0].id
     if key not in reports.spaces:
         raise ValueError(f"Choose one of {', '.join(reports.spaces)}")
+    lang = args.lang or (detect_locale(args.questions[0]) if args.command == "ask" else "en")
     parent = None
     for question in getattr(args, "questions", [None]):
         if question is None:
-            report = reports.apply_template(key, payload)
-            question = report["question"]
+            report = reports.apply_template(key, payload, lang)
         else:
-            report = reports.ask(key, question, parent)
+            report = reports.ask(key, question, parent, lang)
         parent = report.pop("session")
+        view = report.get("display", report)
         if args.json:
             print(json.dumps(report, ensure_ascii=False))
         elif report["status"] == "clarify":
-            print(report["message"], *report["suggestions"], sep="\n  ")
+            print(view["message"], *view["suggestions"], sep="\n  ")
         else:
-            print(f"\n{question}\n{report['answer']} [{report['trace_id']}]")
-            if review := report["reference"]:
+            print(f"\n{view['question']}\n{view['answer']} [{report['trace_id']}]")
+            if review := view["reference"]:
                 print(review["description"])
-            for row in report["rows"]:
-                previous = "" if row["previous"] is None else f" (previous {row['previous']})"
-                print(f"  {row['label']}  {row['value']}{previous}")
+            previous_label = {"en": "previous", "ru": "ранее", "zh": "上期"}[lang]
+            unit = view["metric"]["unit"]
+            for row in view["rows"]:
+                previous = ""
+                if row["previous"] is not None:
+                    previous = f" ({previous_label} {amount(row['previous'], unit, lang)})"
+                print(f"  {row['label']}  {amount(row['value'], unit, lang)}{previous}")
         if report["status"] == "clarify":
             return 2
     if dest := args.save or args.save_template:
+        report.pop("display", None)
         template = report.pop("template")
         data = report if args.save else template
         with dest.open("x", encoding="utf-8") as stream:

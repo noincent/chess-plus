@@ -5,9 +5,10 @@ import time
 from collections import OrderedDict
 from threading import Lock
 
-from .calendar import periods
 from .engine import run
 from .language import parse
+from .lexicon import translate
+from .presentation import changes, display_report
 from .templates import bind, template, title
 from .types import Clarify, Plan
 
@@ -39,25 +40,6 @@ class History:
             if entry and entry[0] == workspace and entry[2] > time.monotonic():
                 return entry[1]
         raise SessionExpired("This result is unavailable in this workspace. Start a new analysis.")
-
-
-def changes(ws, old, new):
-    if old is None:
-        return []
-    names = ws.vocab.labels
-
-    def describe(p):
-        return {
-            "Metric": names[p.metric],
-            "Grouping": names.get(p.group_by, "Total"),
-            "Period": periods(p.period, ws.as_of, p.compare)[0]["label"],
-            "Compare": "On" if p.compare else "Off",
-            "Limit": p.limit or "All",
-            **{f"{names[key]} filter": dict(p.filters).get(key, "All") for key in ws.dimensions},
-        }
-
-    before, after = describe(old), describe(new)
-    return [f"{k}: {before[k]} → {v}" for k, v in after.items() if v != before[k]]
 
 
 def next_steps(ws, plan):
@@ -97,35 +79,44 @@ class Reports:
         self.demo = demo
         self.history = History()
 
-    def ask(self, workspace, question, session=None):
+    def ask(self, workspace, question, session=None, lang="en"):
         ws = self.spaces[workspace]
         old = self.history.parent(ws.id, session)
         try:
             if not question.strip() or len(question) > 500:
                 raise Clarify("Ask a question of 1 to 500 characters.")
             plan = self.planner(question.strip(), ws.vocab, old)
-            return self._execute(ws, plan, old, question.strip(), self.planner_name)
+            return self._execute(ws, plan, old, question.strip(), self.planner_name, lang)
         except Clarify as exc:
-            return {
+            result = {
                 "status": "clarify",
                 "session": session,
                 "message": exc.message,
                 "suggestions": exc.suggestions or ws.examples[:3],
             }
 
-    def apply_template(self, workspace, data):
+            if lang != "en":
+                result["display"] = {
+                    "message": translate(exc.message, lang),
+                    "suggestions": [translate(q, lang) for q in result["suggestions"]],
+                }
+            return result
+
+    def apply_template(self, workspace, data, lang="en"):
         ws = self.spaces[workspace]
         plan = bind(ws, data)
-        return self._execute(ws, plan, None, title(ws, plan), "template")
+        return self._execute(ws, plan, None, title(ws, plan), "template", lang)
 
-    def _execute(self, ws, plan, old, question, planner):
+    def _execute(self, ws, plan, old, question, planner, lang):
         report = run(ws, plan)
         report.update(
             session=self.history.save(ws.id, plan),
             question=question,
             planner=planner,
             template=template(ws, plan),
-            changes=changes(ws, old, plan),
+            changes=changes(ws, old, plan, "en", self.demo),
             suggestions=next_steps(ws, plan),
         )
+        if lang != "en":
+            report["display"] = display_report(ws, report, plan, old, lang, self.demo)
         return report

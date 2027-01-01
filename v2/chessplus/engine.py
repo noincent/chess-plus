@@ -151,6 +151,14 @@ def digest(report):
     return hashlib.sha256(payload.encode()).hexdigest()[:16]
 
 
+def largest_change(rows):
+    def difference(row):
+        return Decimal(str(row["value"])) - Decimal(str(row["previous"]))
+
+    biggest = max(rows, key=lambda r: abs(difference(r)))
+    return biggest, difference(biggest)
+
+
 def run(ws: Workspace, plan: Plan):
     sql, params, period, comparison = compile_report(ws, plan)
     with readonly(ws.database) as conn:
@@ -193,11 +201,7 @@ def run(ws: Workspace, plan: Plan):
     movement = ""
     if comparison and grouping and rows and not limited:
         # Describe the largest observed difference, without attributing a cause.
-        def difference(row):
-            return Decimal(str(row["value"])) - Decimal(str(row["previous"]))
-
-        biggest = max(rows, key=lambda r: abs(difference(r)))
-        delta = difference(biggest)
+        biggest, delta = largest_change(rows)
         if delta:
             direction = "up" if delta > 0 else "down"
             movement = f"Largest change by {grouping['label'].lower()} · {biggest['label']} {direction} {display(abs(delta), m.unit)}"
