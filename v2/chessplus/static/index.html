@@ -9,6 +9,10 @@
 </head>
 <body>
   <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4.1" ry="9"/><path d="M3 12h18"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M6 4v16l13-8z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+    <symbol id="i-warning" viewBox="0 0 24 24"><path d="M12 4 2 20h20zM12 10v4m0 3h.01"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -29,41 +33,63 @@
     <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3 4h18L14 13v6l-4 2v-8z"/></symbol>
   </svg>
 
-  <aside id="sidebar" aria-label="Analysis history">
+  <aside id="sidebar" data-aria="analysisHistory" aria-label="Analysis history">
     <div class="brand">
       <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
         <path fill="currentColor" d="M1 2h8v8H1zm11 0h8v8h-8zm11 0h8v8h-8zM1 13h8v8H1zm11 0h8v8h-8zM1 24h8v8H1z"/>
         <path fill="currentColor" opacity=".58" d="M23 13h8v8h-8zM12 24h8v8h-8z"/>
       </svg>
       <span>CHESS<span class="plus">+</span></span>
-      <button id="close-sidebar" aria-label="Close history" class="mobile icon"><svg><use href="#i-close"/></svg></button>
+      <button id="close-sidebar" data-aria="closeHistory" aria-label="Close history" class="mobile icon"><svg><use href="#i-close"/></svg></button>
     </div>
-    <button id="new"><svg><use href="#i-plus"/></svg>New analysis</button>
-    <button id="load" disabled><svg><use href="#i-export"/></svg>Load template</button>
+    <button id="new" disabled><svg><use href="#i-plus"/></svg><span data-text="newAnalysis">New analysis</span></button>
+    <button id="load" disabled><svg><use href="#i-export"/></svg><span data-text="load">Load template</span></button>
     <input type="file" id="template-file" accept=".json" hidden>
-    <h2 class="section-label">History</h2>
-    <nav id="history" aria-label="Recent questions"></nav>
+    <h2 class="section-label" data-text="history">History</h2>
+    <nav id="history" data-aria="history" aria-label="Recent questions"></nav>
     <section id="examples-panel">
-      <h2 class="section-label">Try a question</h2>
+      <h2 class="section-label" data-text="try">Try a question</h2>
       <div id="samples"></div>
     </section>
-    <footer id="source"><span class="dot"></span><span id="source-label">Connecting…</span></footer>
+    <footer id="source"><span class="dot"></span><span id="source-label" data-text="connecting">Connecting…</span></footer>
   </aside>
-  <button id="shade" aria-label="Dismiss history" tabindex="-1" hidden></button>
+  <button id="shade" data-aria="closeHistory" aria-label="Dismiss history" tabindex="-1" hidden></button>
 
   <div id="page">
     <header class="topline">
-      <button class="mobile icon" id="open-sidebar" aria-label="Open history" aria-controls="sidebar" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+      <button class="mobile icon" id="open-sidebar" data-aria="openHistory" aria-label="Open history" aria-controls="sidebar" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
       <label class="chooser">
         <svg class="source-icon"><use href="#i-data"/></svg>
         <span id="workspace-name">Workspace</span>
         <svg><use href="#i-down"/></svg>
-        <select id="workspace" aria-label="Switch workspace" disabled></select>
+        <select id="workspace" data-aria="switchSpace" aria-label="Switch workspace" disabled></select>
       </label>
       <span id="as-of"></span>
-      <button id="catalog-button" class="outlined" disabled><svg><use href="#i-book"/></svg> <span>Catalog</span></button>
+      <button id="tour-start" hidden>
+        <svg><use href="#i-play"/></svg>
+        <span class="wide" data-text="tour"></span><span class="compact" data-text="tourShort"></span>
+      </button>
+      <button id="catalog-button" data-aria="catalog" class="outlined" disabled><svg><use href="#i-book"/></svg> <span data-text="catalog">Catalog</span></button>
+      <label class="chooser language">
+        <svg><use href="#i-globe"/></svg>
+        <span class="wide" id="language-name"></span><span class="compact" id="language-short"></span>
+        <svg><use href="#i-down"/></svg>
+        <select id="language" data-aria="language" aria-label="Language">
+          <option value="en" lang="en">English</option>
+          <option value="ru" lang="ru">Русский</option>
+          <option value="zh" lang="zh-Hans">简体中文</option>
+        </select>
+      </label>
     </header>
     <main>
+      <section id="tour" hidden aria-labelledby="tour-title">
+        <div aria-live="polite" aria-atomic="true">
+          <div class="tour-heading"><span id="tour-progress"></span><h2 id="tour-title"></h2></div>
+          <p id="tour-description"></p>
+        </div>
+        <button id="tour-next"><span></span><svg><use href="#i-arrow"/></svg></button>
+        <button id="tour-close" class="icon" data-aria="closeTour"><svg><use href="#i-close"/></svg></button>
+      </section>
       <noscript>Enable JavaScript to explore the example data, or use the command-line tool.</noscript>
       <section id="welcome" hidden>
         <svg><use href="#i-data"/></svg>
@@ -74,7 +100,7 @@
       <section id="result" hidden>
         <div class="question">
           <h1 id="question"></h1>
-          <button class="icon" id="edit" aria-label="Edit this question" title="Edit this question"><svg><use href="#i-edit"/></svg></button>
+          <button class="icon" id="edit" data-aria="edit" aria-label="Edit this question" title="Edit this question"><svg><use href="#i-edit"/></svg></button>
         </div>
         <div id="context"></div>
         <div id="changes"></div>
@@ -85,19 +111,19 @@
               <div class="amount-line"><span id="amount"></span><span id="diff"></span></div>
             </div>
             <div class="tools">
-              <div id="modes" role="group" aria-label="View result">
-                <button data-view="chart" aria-pressed="true"><svg><use href="#i-chart"/></svg>Chart</button>
-                <button data-view="table" aria-pressed="false"><svg><use href="#i-table"/></svg>Table</button>
+              <div id="modes" role="group" data-aria="view" aria-label="View result">
+                <button data-view="chart" aria-pressed="true"><svg><use href="#i-chart"/></svg><span data-text="chart">Chart</span></button>
+                <button data-view="table" aria-pressed="false"><svg><use href="#i-table"/></svg><span data-text="table">Table</span></button>
                 <button data-view="sql" aria-pressed="false"><svg><use href="#i-code"/></svg>SQL</button>
               </div>
               <div class="download">
-                <button id="export" class="outlined" aria-expanded="false" aria-controls="downloads" aria-label="Export result" title="Export result">
-                  <svg><use href="#i-export"/></svg><span>Export</span><svg><use href="#i-down"/></svg>
+                <button id="export" class="outlined" aria-expanded="false" aria-controls="downloads" data-aria="exportResult" aria-label="Export result" title="Export result">
+                  <svg><use href="#i-export"/></svg><span data-text="export">Export</span><svg><use href="#i-down"/></svg>
                 </button>
                 <div id="downloads" hidden>
-                  <button id="csv">Download table (.csv)</button>
-                  <button id="template">Save template (.json)</button>
-                  <button id="receipt">Save receipt (.json)</button>
+                  <button id="csv" data-text="csv">Download table (.csv)</button>
+                  <button id="template" data-text="template">Save template (.json)</button>
+                  <button id="receipt" data-text="receipt">Save receipt (.json)</button>
                 </div>
               </div>
             </div>
@@ -109,35 +135,41 @@
           <div id="table" hidden></div>
           <section id="sql" hidden>
             <div class="sql-caption">
-              <h3>Executed SQL</h3>
-              <button id="copy"><svg><use href="#i-copy"/></svg><span>Copy SQL</span></button>
+              <h3 data-text="executed">Executed SQL</h3>
+              <button id="copy"><svg><use href="#i-copy"/></svg><span data-text="copy">Copy SQL</span></button>
             </div>
             <pre><code id="statement"></code></pre>
-            <h3>Bound parameters</h3>
+            <h3 data-text="params">Bound parameters</h3>
             <pre><code id="params"></code></pre>
             <p id="trace"></p>
           </section>
-          <div class="definition"><svg><use href="#i-book"/></svg><span id="definition"></span></div>
+          <div class="definition">
+            <div><svg><use href="#i-book"/></svg><span id="definition"></span></div>
+            <details id="reference" hidden>
+              <summary></summary>
+              <p></p>
+            </details>
+          </div>
         </article>
       </section>
       <div id="composer">
-        <p id="model-note" hidden>Model mode sends your question, catalog vocabulary and prior plan to the configured Ollama server.</p>
+        <p id="model-note" data-text="modelNote" hidden>Model mode sends your question, catalog vocabulary and prior plan to the configured Ollama server.</p>
         <div id="status" role="status" aria-live="polite"></div>
         <div id="suggestions"></div>
         <form id="ask">
           <svg aria-hidden="true"><use href="#i-chat"/></svg>
-          <input id="prompt" name="question" type="text" maxlength="500" aria-label="Your question" placeholder="Ask a question…" required autocomplete="off" disabled>
-          <button id="submit" type="submit" aria-label="Ask question" disabled><svg><use href="#i-send"/></svg></button>
+          <input id="prompt" name="question" type="text" maxlength="500" data-aria="question" aria-label="Your question" placeholder="Ask a question…" required autocomplete="off" disabled>
+          <button id="submit" type="submit" data-aria="submit" aria-label="Ask question" disabled><svg><use href="#i-send"/></svg></button>
         </form>
-        <div class="form-meta"><span id="parent"></span><button id="cancel" hidden>Cancel edit</button></div>
+        <div class="form-meta"><span id="parent"></span><button id="cancel" hidden data-text="cancel">Cancel edit</button></div>
       </div>
       <div class="sr-only" id="spoken-answer" aria-live="polite"></div>
     </main>
   </div>
   <dialog id="catalog" aria-labelledby="catalog-title">
     <header>
-      <h2 id="catalog-title">Data catalog</h2>
-      <button id="close-catalog" class="icon" aria-label="Close catalog"><svg><use href="#i-close"/></svg></button>
+      <h2 id="catalog-title" data-text="dataCatalog">Data catalog</h2>
+      <button id="close-catalog" class="icon" data-aria="closeCatalog" aria-label="Close catalog"><svg><use href="#i-close"/></svg></button>
     </header>
     <div id="catalog-body"></div>
   </dialog>

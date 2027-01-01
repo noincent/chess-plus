@@ -146,7 +146,7 @@ svg:not(.mark) {
   height: 69px;
   display: flex;
   align-items: center;
-  gap: 22px;
+  gap: clamp(12px, 1.3vw, 22px);
   padding-inline: clamp(22px, 3vw, 48px);
   border-bottom: 1px solid var(--line);
   background: white;
@@ -162,6 +162,26 @@ svg:not(.mark) {
   font-weight: 620;
   letter-spacing: -.3px;
 }
+.compact { display: none; }
+.language {
+  flex: none;
+  letter-spacing: 0;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+.language svg:last-of-type { width: 14px; }
+#tour-start {
+  flex: none;
+  gap: 5px;
+  height: 35px;
+  font-size: 13px;
+  color: #056958;
+  background: #e4f5eb;
+  padding-inline: 10px 13px;
+  font-weight: 590;
+}
+#tour-start:hover { background: #d4efdf; }
 .chooser:hover { color: var(--teal); }
 .chooser select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
 .chooser .source-icon { color: var(--teal); width: 20px; height: 20px; }
@@ -258,15 +278,73 @@ article {
 #downloads button:hover { background: var(--canvas); }
 .definition {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 9px 18px;
   color: var(--muted);
   border-top: 1px solid #e7ebe6;
   padding-block: 15px;
   font-size: 13px;
   overflow-wrap: anywhere;
 }
-.definition svg { color: var(--teal); }
+.definition > div { display: flex; align-items: center; gap: 10px; flex: 1 1 340px; }
+.definition > div svg { color: var(--teal); }
+#reference { max-width: 100%; color: #096350; font-size: 12px; }
+#reference.mismatch { color: #92440e; }
+#reference summary {
+  list-style: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border-radius: 7px;
+  color: inherit;
+  background: #edf7f1;
+  cursor: pointer;
+  font-weight: 550;
+}
+#reference summary::-webkit-details-marker { display: none; }
+#reference.mismatch summary { background: #fff0de; }
+#reference summary svg { width: 15px; height: 15px; }
+#reference[open] { width: 100%; }
+#reference[open] summary svg:last-child { transform: rotate(180deg); }
+#reference p { margin-top: 7px; max-width: 80ch; font-size: 13px; }
+
+/* The tour sits next to the real result and never hides the workbench. */
+#tour {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 28px;
+  align-items: center;
+  column-gap: 17px;
+  padding: 16px 12px 16px 21px;
+  margin: -10px 0 25px;
+  background: #e4f3eb;
+  border: 1px solid #c9e4d7;
+  border-radius: 14px;
+}
+.tour-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+#tour-progress {
+  color: #08634f;
+  font-size: 11px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-transform: uppercase;
+  letter-spacing: .6px;
+}
+#tour-title { font-size: 16px; line-height: 1.3; letter-spacing: -.3px; font-weight: 620; }
+#tour-description { margin-top: 4px; color: #335d53; font-size: 13px; max-width: 72ch; }
+#tour-close { width: 28px; height: 28px; color: #315f51; }
+#tour-close:hover { background: #cde7d9; }
+#tour-next {
+  min-height: 35px;
+  background: var(--teal);
+  padding: 6px 12px;
+  color: white;
+  font-size: 13px;
+}
+#tour-next svg { transform: rotate(45deg); }
+#tour-next:hover { background: #065949; }
 
 /* Results */
 #chart, #table, #sql { margin-block: clamp(21px, 3.7vh, 40px); overflow: auto; max-height: 49vh; }
@@ -335,6 +413,7 @@ pre {
   color: #34594e;
   border-radius: 20px;
   text-align: left;
+  overflow-wrap: anywhere;
 }
 #suggestions button:hover, #starters button:hover { background: #e8f3eb; border-color: #a6c6b9; }
 #ask {
@@ -380,6 +459,9 @@ pre {
 #catalog p { margin: 3px 0 10px; color: var(--muted); }
 
 @media (max-width: 1060px) {
+  .wide { display: none; }
+  .compact { display: inline; }
+  #catalog-button { flex: none; }
   #export span, #export svg:last-child { display: none; }
   #export { width: 37px; padding: 0; }
 }
@@ -396,12 +478,30 @@ pre {
   #examples-panel { margin-block: 18px; }
   .chooser { min-height: 42px; }
 }
+@media (max-width: 705px) {
+  #as-of { display: none; }
+  .topline > .chooser:first-of-type { margin-right: auto; }
+  #tour { grid-template-columns: minmax(0, 1fr) 28px; row-gap: 11px; padding: 14px; column-gap: 6px; }
+  #tour-close { grid-row: 1; grid-column: 2; align-self: start; }
+  #tour-next { justify-self: start; min-height: 34px; }
+}
 @media (max-width: 600px) {
   :root { --gutter: 17px; }
   .topline { gap: 8px; padding-inline: 10px 16px; }
   .chooser { gap: 6px; }
   .chooser .source-icon, #as-of { display: none; }
-  #catalog-button { margin-left: auto; font-size: 12px; flex: none; }
+  #catalog-button { width: 34px; padding: 0; }
+  #catalog-button span, .language svg:last-of-type { display: none; }
+  .language { font-size: 12px; }
+  #tour-start { padding-inline: 6px 9px; gap: 2px; font-size: 12px; }
+  #tour { margin-block: 0 18px; }
+  #tour-title { font-size: 15px; }
+  #tour-description { font-size: 12px; }
+  #tour-next { font-size: 12px; }
+  #downloads { max-width: calc(100vw - 2 * var(--gutter) - 2 * var(--card-x)); }
+  #downloads button { white-space: normal; text-align: left; }
+  .sql-caption { gap: 8px; }
+  #copy { font-size: 12px; padding-inline: 3px; }
   article { --card-x: 16px; padding-top: 16px; }
   #edit { width: 29px; }
   .question { align-items: flex-start; }
@@ -411,12 +511,13 @@ pre {
   #metric-label { font-size: 13px; }
   #amount small { font-size: 15px; }
   .tools { justify-content: space-between; width: 100%; gap: 6px; }
-  #modes button { padding: 0 10px; font-size: 12px; }
+  #modes button { padding: 0 8px; font-size: 12px; }
   #modes svg { width: 13px; }
   .bars { column-gap: 10px; grid-template-columns: fit-content(32%) minmax(45px, 1fr) fit-content(29%); row-gap: 13px; }
   .bar-label, .value { font-size: 12px; }
   .track { height: 16px; }
   .definition { font-size: 12px; }
+  #reference summary { font-size: 11px; }
   #suggestions button { font-size: 12px; padding: 6px 10px; }
   #ask { gap: 8px; padding: 7px 8px 7px 12px; }
   #ask > svg { width: 17px; }
@@ -425,6 +526,7 @@ pre {
   #welcome { margin-top: 4vh; }
 }
 @media (max-width: 375px) {
-  #modes button { padding: 0 7px; }
+  #modes button { padding: 0 6px; }
+  #tour-start svg { display: none; }
   #modes svg { display: none; }
 }

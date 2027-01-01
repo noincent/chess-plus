@@ -40,4 +40,21 @@ jobs:
           python -m chessplus check examples/support.toml
       - run: python -m pip install -r requirements-test.txt
       - run: python -m unittest discover -s tests -v
-      - run: node --check chessplus/static/app.js
+      - name: Validate browser modules
+        run: |
+          node --input-type=module --check < chessplus/static/app.js
+          node --input-type=module --check < chessplus/static/i18n.js
+          node --check tests/browser.cjs
+          node --check tests/tour.cjs
+      - name: Exercise the multilingual workbench in Chrome
+        if: matrix.python == '3.12'
+        run: |
+          npm install --prefix "$RUNNER_TEMP/tour" --ignore-scripts --no-audit --no-fund playwright-core@1.66.1
+          export NODE_PATH="$RUNNER_TEMP/tour/node_modules"
+          python -m chessplus serve &
+          server=$!
+          trap 'kill "$server"' EXIT
+          curl --fail --retry 6 --retry-connrefused --retry-delay 1 -o /dev/null http://127.0.0.1:8765/
+          node tests/browser.cjs
+          node tests/tour.cjs local/tour
+          for lang in en ru zh; do python -m chessplus replay "local/tour/$lang.json"; done

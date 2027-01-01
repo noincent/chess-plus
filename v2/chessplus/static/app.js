@@ -1,13 +1,53 @@
-// The server owns query plans. The client keeps a short per-workspace history
+import {messages} from './i18n.js';
+
+// The server owns query plans. The client keeps a short history per language and workspace
 // of immutable snapshots so a question can branch from an earlier answer.
 const $ = id => document.getElementById(id);
 const ui = {spaces: [], history: new Map(), active: null, editing: false, pending: null};
 const mobile = matchMedia('(max-width: 840px)');
-const number = new Intl.NumberFormat('en-US', {maximumFractionDigits: 2});
-const money = new Intl.NumberFormat('en-US', {style: 'currency', currency: 'USD'});
-const date = new Intl.DateTimeFormat('en-US', {
-  month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
-});
+const url = new URL(location.href);
+const languageKey = 'chessplus.language';
+let t, number, money, percent, date;
+
+// No questions, results or session handles are written to persistent storage.
+function initialLanguage() {
+  const lang = url.searchParams.get('lang');
+  if (Object.hasOwn(messages, lang)) return lang;
+  try {
+    const saved = localStorage.getItem(languageKey);
+    if (Object.hasOwn(messages, saved)) return saved;
+  } catch { /* Storage is optional. */ }
+  return 'en';
+}
+
+function localize(lang) {
+  ui.lang = lang;
+  t = messages[lang];
+  number = new Intl.NumberFormat(t.locale, {maximumFractionDigits: 2});
+  money = new Intl.NumberFormat(t.locale, {style: 'currency', currency: 'USD'});
+  percent = new Intl.NumberFormat(t.locale, {
+    style: 'percent', maximumFractionDigits: 2, signDisplay: 'exceptZero'
+  });
+  date = new Intl.DateTimeFormat(t.locale, {
+    month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+  });
+  document.documentElement.lang = lang;
+  document.title = t.title;
+  $('language').value = lang;
+  $('language-name').textContent = $('language').selectedOptions[0].text;
+  $('language-short').textContent = t.short;
+  for (const el of document.querySelectorAll('[data-text]')) el.textContent = t[el.dataset.text];
+  for (const el of document.querySelectorAll('[data-aria]')) {
+    el.setAttribute('aria-label', t[el.dataset.aria]);
+    if (el.hasAttribute('title')) el.title = t[el.dataset.aria];
+  }
+}
+
+function historyFor(id) {
+  const key = ui.lang + '/' + id;
+  if (!ui.history.has(key)) ui.history.set(key, []);
+  return ui.history.get(key);
+}
 
 function node(tag, text, className) {
   const element = document.createElement(tag);
@@ -47,22 +87,21 @@ function formatValue(value, unit, includeUnit = false) {
 
 function change(current, previous) {
   if (previous == null || current == null) return '—';
-  if (previous === 0) return current === 0 ? '0%' : '—';
-  const percentage = (current - previous) / Math.abs(previous) * 100;
-  return (percentage > 0 ? '+' : '') + number.format(percentage) + '%';
+  if (previous === 0) return current === 0 ? percent.format(0) : '—';
+  return percent.format((current - previous) / Math.abs(previous));
 }
 
 async function request(path, body, signal) {
-  const response = await fetch('/api/' + path, {
+  const response = await fetch('/api/' + path + '?lang=' + ui.lang, {
     signal, cache: 'no-store',
     ...(body ? {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify(body)
     } : {})
   });
-  const data = await response.json();
+  const data = await response.json().catch(() => { throw new Error(t.failed); });
   if (!response.ok) {
-    throw new Error(typeof data.detail === 'string' ? data.detail : 'Could not complete the request.');
+    throw new Error(typeof data.detail === 'string' ? data.detail : t.failed);
   }
   return data;
 }
@@ -85,6 +124,7 @@ function setExportMenu(open) {
 function busy(controller = null) {
   ui.pending?.abort();
   ui.pending = controller;
+  $('tour-next').disabled = $('tour-start').disabled = Boolean(controller);
   $('submit').disabled = Boolean(controller);
   $('prompt').disabled = Boolean(controller);
   $('ask').classList.toggle('busy', Boolean(controller));
@@ -94,14 +134,14 @@ function busy(controller = null) {
 }
 
 function renderHistory() {
-  const items = ui.history.get(workspace().id);
+  const items = historyFor(workspace().id);
   const list = $('history');
   list.replaceChildren();
-  if (!items.length) list.append(node('p', 'Your questions will appear here.'));
+  if (!items.length) list.append(node('p', t.emptyHistory));
   for (const item of items) {
-    const button = action(item.data.question, () => show(item), 'chat');
+    const button = action(item.display.question, () => { endTour(); show(item); }, 'chat');
     if (item === ui.active) button.setAttribute('aria-current', 'true');
-    button.title = item.data.question;
+    button.title = item.display.question;
     list.append(button);
   }
 }
@@ -117,27 +157,27 @@ function examples(space) {
 function renderCatalog(space) {
   const panel = $('catalog-body');
   panel.replaceChildren(node('h3', space.name), node('p', space.description),
-    node('p', 'Scope · ' + space.scope), node('h3', 'Metrics'));
+    node('p', t.scope + ' · ' + space.scope), node('h3', t.metrics));
   for (const metric of space.metrics) {
     panel.append(node('strong', metric.label), node('p', metric.definition));
   }
-  panel.append(node('h3', 'Dimensions'));
+  panel.append(node('h3', t.dimensions));
   for (const dimension of space.dimensions) {
     panel.append(node('strong', dimension.label), node('p', dimension.values.join(' · ')));
   }
 }
 
-function switchSpace() {
+function switchSpace(autoStart = true) {
   const space = workspace();
   $('workspace-name').textContent = space.name;
-  $('as-of').textContent = 'As of ' + date.format(new Date(space.as_of));
+  $('as-of').textContent = t.asOf(date.format(new Date(space.as_of)));
   $('description').textContent = space.description;
-  $('welcome-title').textContent = 'Explore ' + space.name;
+  $('welcome-title').textContent = t.explore(space.name);
   examples(space);
   renderCatalog(space);
-  const recent = ui.history.get(space.id);
+  const recent = historyFor(space.id);
   show(recent[0] || null);
-  if (ui.demo && !ui.model && !recent.length) query(space.starter, null);
+  if (autoStart && ui.demo && !ui.model && !recent.length) query(space.starter, null);
 }
 
 function renderContext(data) {
@@ -156,21 +196,34 @@ function renderContext(data) {
 
 function renderMetric(data) {
   const unit = data.metric.unit;
-  $('metric-label').textContent = data.metric.label +
-    (data.group_by ? ' by ' + data.group_by.label.toLowerCase() : '');
+  $('metric-label').textContent = data.group_by
+    ? t.grouped(data.metric.label, data.group_by.label) : data.metric.label;
   $('amount').textContent = formatValue(data.total, unit);
   if (unit && unit !== 'USD') $('amount').append(node('small', ' ' + unit));
   const delta = change(data.total, data.previous_total);
   $('diff').textContent = data.comparison && delta !== '—' ? delta : '';
   $('diff').classList.toggle('negative', data.previous_total > data.total);
   $('comparison').textContent = data.comparison
-    ? 'Compared with ' + data.comparison.label + ' · ' + formatValue(data.previous_total, unit, true)
+    ? t.compared(data.comparison.label) + ' · ' + formatValue(data.previous_total, unit, true)
     : '';
   $('movement').textContent = data.movement || '';
   $('limit').textContent = data.limited
-    ? 'Showing the top ' + data.rows.length + ' groups. Totals include all groups.'
+    ? t.limited(number.format(data.rows.length))
     : '';
   $('definition').textContent = data.metric.definition;
+  const reference = data.reference;
+  const details = $('reference');
+  details.hidden = !reference;
+  if (reference) {
+    details.open = !reference.matched;
+    details.classList.toggle('mismatch', !reference.matched);
+    const status = reference.matched ? t.referenceMatch : t.referenceMismatch;
+    details.querySelector('summary').replaceChildren(
+      icon(reference.matched ? 'check' : 'warning'),
+      node('span', status), icon('down')
+    );
+    details.querySelector('p').textContent = reference.name + ' · ' + reference.description;
+  }
 }
 
 // Every bar shares the same zero and scale, including comparison and negative values.
@@ -178,7 +231,7 @@ function renderChart(data) {
   const chart = $('chart');
   chart.replaceChildren();
   if (!data.rows.length) {
-    chart.append(node('p', 'No matching records. Try another period or filter.', 'empty'));
+    chart.append(node('p', t.empty, 'empty'));
     return;
   }
   const legend = node('div', undefined, 'legend');
@@ -215,8 +268,8 @@ function renderChart(data) {
 }
 
 function tabular(data) {
-  const rows = [[data.group_by?.label || 'Metric', data.period.label]];
-  if (data.comparison) rows[0].push(data.comparison.label, 'Change');
+  const rows = [[data.group_by?.label || t.metric, data.period.label]];
+  if (data.comparison) rows[0].push(data.comparison.label, t.change);
   for (const row of data.rows) {
     const cells = [row.label || data.metric.label, row.value];
     if (data.comparison) cells.push(row.previous, change(row.value, row.previous));
@@ -238,7 +291,7 @@ function renderTable(data) {
     });
   }
   $('table').replaceChildren(table);
-  if (!body.length) $('table').append(node('p', 'No matching records.', 'empty'));
+  if (!body.length) $('table').append(node('p', t.empty, 'empty'));
 }
 
 function view(mode) {
@@ -257,12 +310,12 @@ function compose(editing) {
   ui.editing = editing;
   const active = ui.active;
   $('cancel').hidden = !editing;
-  $('prompt').placeholder = active ? 'Ask a follow-up question…' : 'Ask about ' + workspace().name + '…';
+  $('prompt').placeholder = active ? t.follow : t.ask(workspace().name);
   $('prompt').value = editing ? active.data.question : '';
   $('parent').textContent = editing
-    ? 'Editing creates a separate result.'
-    : active ? 'Follow-ups use the current result.' : 'Starting a new analysis.';
-  suggest(editing ? [] : active?.data.suggestions || []);
+    ? t.editing
+    : active ? t.following : t.starting;
+  suggest(editing ? [] : active?.display.suggestions || []);
   $('status').replaceChildren();
 }
 
@@ -276,31 +329,31 @@ function show(item) {
   $('result').hidden = !item;
   renderHistory();
   if (item) {
-    const data = item.data;
+    const data = item.display;
     $('question').textContent = data.question;
     $('spoken-answer').textContent = data.answer;
     renderContext(data);
     renderMetric(data);
     renderChart(data);
     renderTable(data);
-    $('statement').textContent = data.sql;
-    $('params').textContent = JSON.stringify(data.params, null, 2);
-    $('trace').textContent = ({model: 'Model planner', rules: 'Rule planner', template: 'Saved template'}[data.planner]) +
-      ' · Trace ' + data.trace_id;
-    $('copy').querySelector('span').textContent = 'Copy SQL';
+    $('statement').textContent = item.data.sql;
+    $('params').textContent = JSON.stringify(item.data.params, null, 2);
+    $('trace').textContent = t.planners[item.data.planner] + ' · ' + t.trace + ' ' + item.data.trace_id;
+    $('copy').querySelector('span').textContent = t.copy;
     view('chart');
   }
   window.scrollTo(0, 0);
 }
 
-async function query(question, parent = ui.editing ? ui.active.parent : ui.active?.data.session, template = null) {
+async function query(question, parent = ui.editing ? ui.active.parent : ui.active?.data.session, template = null, guided = false) {
   if (!question.trim()) return;
+  if (!guided) endTour();
   const space = workspace();
   const controller = new AbortController();
   busy(controller);
   drawer(false);
   $('prompt').value = question;
-  $('status').textContent = 'Running query…';
+  $('status').textContent = t.running;
   $('status').className = '';
   suggest([]);
   try {
@@ -308,22 +361,24 @@ async function query(question, parent = ui.editing ? ui.active.parent : ui.activ
     if (parent) payload.session = parent;
     const data = await request(template ? 'run' : 'query', payload, controller.signal);
     if (controller.signal.aborted) return;
+    const display = data.display || data;
     if (data.status === 'clarify') {
-      $('status').textContent = data.message;
+      $('status').textContent = display.message;
       $('status').className = 'notice';
-      suggest(data.suggestions || [], parent);
+      suggest(display.suggestions || [], parent);
       $('status').scrollIntoView({block: 'nearest'});
       return;
     }
-    if (data.status !== 'ok') throw new Error('Unexpected result. Try another question.');
-    const item = {data, parent};
-    const items = ui.history.get(space.id);
+    if (data.status !== 'ok') throw new Error(t.unexpected);
+    const item = {data, display, parent};
+    const items = historyFor(space.id);
     items.unshift(item);
     if (items.length > 30) items.pop();
     show(item);
+    return item;
   } catch (error) {
     if (controller.signal.aborted) return;
-    $('status').textContent = error.message;
+    $('status').textContent = error instanceof TypeError ? t.failed : error.message;
     $('status').className = 'notice';
     $('status').scrollIntoView({block: 'nearest'});
   } finally {
@@ -350,7 +405,9 @@ function csvCell(value) {
 }
 
 $('csv').onclick = () => {
-  const csv = tabular(ui.active.data).map(row => row.map(csvCell).join(',')).join('\r\n');
+  // A UTF-8 signature helps desktop spreadsheets recognize non-Latin text.
+  const signature = ui.lang === 'en' ? '' : '\uFEFF';
+  const csv = signature + tabular(ui.active.display).map(row => row.map(csvCell).join(',')).join('\r\n');
   save(csv + '\r\n', 'text/csv;charset=utf-8', '.csv');
 };
 $('template').onclick = () => {
@@ -367,32 +424,32 @@ $('template-file').onchange = async event => {
     if (file.size > 1000000) throw new Error();
     const template = JSON.parse(await file.text());
     if (template.format !== 'chessplus-template-1') throw new Error();
-    if (target === workspace()) await query('Load template', null, template);
+    if (target === workspace()) await query(t.load, null, template);
   } catch {
-    $('status').textContent = 'Select a CHESS+ template JSON file under 1 MB.';
+    $('status').textContent = t.badFile;
     $('status').className = 'notice';
     $('status').scrollIntoView({block: 'nearest'});
   }
 };
 $('receipt').onclick = () => {
-  const {session, template, ...receipt} = ui.active.data;
+  const {session, template, display, ...receipt} = ui.active.data;
   save(JSON.stringify(receipt, null, 2), 'application/json', '.json');
 };
 $('copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText(ui.active.data.sql);
-    $('copy').querySelector('span').textContent = 'Copied';
+    $('copy').querySelector('span').textContent = t.copied;
   } catch {
     const selection = window.getSelection();
     selection.selectAllChildren($('statement'));
-    $('copy').querySelector('span').textContent = 'Selected · Ctrl/Cmd+C';
+    $('copy').querySelector('span').textContent = t.selected;
   }
 };
 $('export').onclick = () => setExportMenu($('downloads').hidden);
 document.addEventListener('click', event => {
   if (!event.target.closest('.download')) setExportMenu(false);
 });
-$('workspace').onchange = switchSpace;
+$('workspace').onchange = () => { endTour(); switchSpace(); };
 $('catalog-button').onclick = () => $('catalog').showModal();
 $('close-catalog').onclick = () => $('catalog').close();
 $('catalog').onclick = event => { if (event.target === $('catalog')) $('catalog').close(); };
@@ -401,16 +458,18 @@ $('shade').onclick = $('close-sidebar').onclick = () => drawer(false);
 mobile.addEventListener('change', () => drawer(false));
 document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
+    if (!$('catalog').open && $('downloads').hidden && $('shade').hidden) endTour();
     drawer(false);
     setExportMenu(false);
   }
 });
 $('new').onclick = () => {
   if (!workspace()) return;
+  endTour();
   show(null);
   $('prompt').focus();
 };
-$('edit').onclick = () => { compose(true); $('prompt').focus(); $('prompt').select(); };
+$('edit').onclick = () => { endTour(); compose(true); $('prompt').focus(); $('prompt').select(); };
 $('cancel').onclick = () => compose(false);
 $('ask').onsubmit = event => {
   event.preventDefault();
@@ -418,27 +477,112 @@ $('ask').onsubmit = event => {
 };
 for (const button of $('modes').children) button.onclick = () => view(button.dataset.view);
 
-async function start() {
+// Each step either runs a real query or changes the view of its result.
+// Leaving the guide keeps the results available in normal history.
+function endTour() {
+  ui.step = null;
+  $('tour').hidden = true;
+  $('tour-start').hidden = !ui.canTour;
+}
+
+async function tourStep(step) {
+  if (!ui.canTour || ui.pending) return;
+  if (step === t.steps.length) {
+    endTour();
+    $('tour-start').focus({preventScroll: true});
+    return;
+  }
+  ui.step = step;
+  let item = ui.active;
+  if (step === 0) {
+    $('workspace').value = 'studio';
+    switchSpace(false);
+    item = ui.active;
+    const starter = workspace().starter;
+    if (!item || item.parent || item.data.question !== starter) {
+      item = await query(starter, null, null, true);
+    }
+  } else if (step === 1 || step === 2) {
+    item = await query(step === 1 ? t.regroup : t.compare, item.data.session, null, true);
+  } else if (step === 3) {
+    const template = item.data.template;
+    $('workspace').value = 'relay';
+    switchSpace(false);
+    item = await query(t.load, null, template, true);
+  } else {
+    view('sql');
+  }
+  if (ui.step !== step) return;
+  if (!item) return endTour();
+
+  const [title, description, next] = t.steps[step];
+  $('tour-progress').textContent = t.step + ' ' + (step + 1) + ' / ' + t.steps.length;
+  $('tour-title').textContent = title;
+  $('tour-description').textContent = description;
+  $('tour-next').querySelector('span').textContent = next;
+  $('tour-start').hidden = true;
+  $('tour').hidden = false;
+  $('tour-next').focus({preventScroll: true});
+  window.scrollTo(0, 0);
+}
+
+$('tour-start').onclick = () => tourStep(0);
+$('tour-next').onclick = () => tourStep(ui.step + 1);
+$('tour-close').onclick = () => {
+  endTour();
+  $('tour-start').focus({preventScroll: true});
+};
+
+$('language').onchange = event => {
+  const lang = event.target.value;
+  try { localStorage.setItem(languageKey, lang); } catch { /* Session-only selection. */ }
+  url.searchParams.set('lang', lang);
+  url.searchParams.delete('demo');
+  history.replaceState(null, '', url);
+  start(lang);
+};
+
+async function start(lang, guided = false) {
+  const previous = workspace()?.id;
+  busy();
+  endTour();
   drawer(false);
-  $('status').textContent = 'Loading workspaces…';
+  setExportMenu(false);
+  localize(lang);
+  for (const id of ['new', 'load', 'workspace', 'catalog-button', 'submit', 'prompt', 'language']) {
+    $(id).disabled = true;
+  }
+  for (const id of ['tour-start', 'welcome', 'result', 'examples-panel', 'model-note']) $(id).hidden = true;
+  for (const id of ['history', 'suggestions', 'parent']) $(id).replaceChildren();
+  $('workspace-name').textContent = t.workspace;
+  $('as-of').textContent = '';
+  $('cancel').hidden = true;
+  $('prompt').placeholder = t.question;
+  $('prompt').value = '';
+  $('status').className = '';
+  $('status').textContent = t.loading;
   try {
     const result = await request('workspaces');
     ui.spaces = result.workspaces;
     ui.demo = result.demo;
     ui.model = result.planner === 'model';
+    ui.canTour = ui.demo && !ui.model && ['studio', 'relay'].every(id => ui.spaces.some(s => s.id === id));
+    $('tour-start').hidden = !ui.canTour;
     $('model-note').hidden = !ui.model;
-    if (!ui.spaces.length) throw new Error('No workspaces configured.');
-    for (const space of ui.spaces) {
-      $('workspace').add(new Option(space.name, space.id));
-      ui.history.set(space.id, []);
-    }
-    $('source-label').textContent = ui.demo ? 'Sample data' : 'Connected data';
-    $('load').disabled = $('workspace').disabled = $('catalog-button').disabled = false;
-    switchSpace();
+    if (!ui.spaces.length) throw new Error(t.noSpaces);
+    $('workspace').replaceChildren(...ui.spaces.map(space => new Option(space.name, space.id)));
+    if (ui.spaces.some(space => space.id === previous)) $('workspace').value = previous;
+    $('source-label').textContent = ui.demo ? t.sample : t.connected;
+    $('new').disabled = $('load').disabled = $('workspace').disabled = $('catalog-button').disabled = false;
+    if (guided && ui.canTour) tourStep(0);
+    else switchSpace();
   } catch (error) {
-    $('status').replaceChildren(node('span', error.message), action('Retry', start));
+    const message = error instanceof TypeError ? t.failed : error.message;
+    $('status').replaceChildren(node('span', message), action(t.retry, () => start(lang, guided)));
     $('status').className = 'notice';
+  } finally {
+    $('language').disabled = false;
   }
 }
 
-start();
+start(initialLanguage(), url.searchParams.get('demo') === '1');
