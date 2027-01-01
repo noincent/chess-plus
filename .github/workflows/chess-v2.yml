@@ -1,0 +1,41 @@
+name: CHESS+ reporting
+on:
+  push:
+    paths: ["v2/**", ".github/workflows/chess-v2.yml"]
+  pull_request:
+    paths: ["v2/**", ".github/workflows/chess-v2.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.11", "3.12"]
+    defaults:
+      run:
+        working-directory: v2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /v2/
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Test the standard-library path before installing web dependencies
+        run: |
+          python -m chessplus evaluate
+          python -m chessplus ask 'Approved hours by team last month' --save-template report.json
+          python -m chessplus run report.json --workspace relay --save receipt.json
+          python -m chessplus replay receipt.json
+          python -m chessplus import-csv examples/support.toml examples/support.csv
+          python -m chessplus check examples/support.toml
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m unittest discover -s tests -v
+      - run: node --check chessplus/static/app.js

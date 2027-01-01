@@ -1,0 +1,146 @@
+[
+  {
+    "id": "studio-approval",
+    "workspace": "studio",
+    "questions": ["Show approved hours by project last month"],
+    "expected": {"metric": "approved_hours", "unit": "hours", "total": 1212.5, "rows": [["Meridian", 325.5], ["Beacon", 302.25], ["Orchard", 237.75], ["Summit", 172.25], ["Cobalt", 91.5], ["Harbor", 83.25]]}
+  },
+  {
+    "id": "relay-approval",
+    "workspace": "relay",
+    "questions": ["Show approved hours by project last month"],
+    "expected": {"metric": "approved_hours", "unit": "hours", "total": 1258.75, "rows": [["Meridian", 398.5], ["Beacon", 338.25], ["Orchard", 208.25], ["Summit", 165.5], ["Harbor", 92.5], ["Cobalt", 55.75]]}
+  },
+  {
+    "id": "studio-leaders",
+    "workspace": "studio",
+    "questions": ["Top 3 projects by billable hours last quarter"],
+    "expected": {"metric": "billable_hours", "unit": "hours", "total": 2896.75, "rows": [["Beacon", 736.5], ["Meridian", 728.5], ["Orchard", 640.5]], "limited": true}
+  },
+  {
+    "id": "relay-leaders",
+    "workspace": "relay",
+    "questions": ["Top 3 projects by billable hours last quarter"],
+    "expected": {"metric": "billable_hours", "unit": "hours", "total": 2970.25, "rows": [["Meridian", 817.5], ["Beacon", 708.75], ["Orchard", 536.5]], "limited": true}
+  },
+  {
+    "id": "studio-team",
+    "workspace": "studio",
+    "questions": ["Approved time for Design by project in May 2026"],
+    "expected": {"metric": "approved_hours", "unit": "hours", "total": 286.25, "rows": [["Meridian", 81.25], ["Orchard", 71.75], ["Beacon", 69.75], ["Summit", 32.0], ["Harbor", 18.75], ["Cobalt", 12.75]]}
+  },
+  {
+    "id": "relay-crew",
+    "workspace": "relay",
+    "questions": ["Approved time for Operations by project in May 2026"],
+    "expected": {"metric": "approved_hours", "unit": "hours", "total": 321.0, "rows": [["Meridian", 105.5], ["Beacon", 80.5], ["Orchard", 54.0], ["Summit", 36.25], ["Harbor", 36.0], ["Cobalt", 8.75]]}
+  },
+  {
+    "id": "studio-week",
+    "workspace": "studio",
+    "questions": ["Hours logged by department last week"],
+    "expected": {"metric": "logged_hours", "unit": "hours", "total": 327.0, "rows": [["Engineering", 94.25], ["Research", 87.25], ["Operations", 79.75], ["Design", 65.75]]}
+  },
+  {
+    "id": "studio-regroup",
+    "workspace": "studio",
+    "questions": ["Show approved hours by project last month", "Break that down by team", "Compare with the previous period"],
+    "expected": {"metric": "approved_hours", "unit": "hours", "total": 1212.5, "rows": [["Engineering", 350.0, 316.5], ["Research", 299.75, 280.0], ["Design", 286.25, 387.5], ["Operations", 276.5, 312.0]], "previous_total": 1296.0}
+  },
+  {
+    "id": "relay-filter",
+    "workspace": "relay",
+    "questions": ["Logged hours for Beacon in 2025"],
+    "expected": {"metric": "logged_hours", "unit": "hours", "total": 4052.25, "rows": [["Total", 4052.25]]}
+  },
+  {
+    "id": "relay-partial",
+    "workspace": "relay",
+    "questions": ["Approved hours by team this month", "Compare with the previous period"],
+    "expected": {"metric": "approved_hours", "unit": "hours", "total": 824.0, "rows": [["Research", 246.5, 182.5], ["Design", 207.75, 147.5], ["Operations", 187.75, 175.25], ["Engineering", 182.0, 177.0]], "previous_total": 682.25}
+  },
+  {
+    "id": "studio-filter-followup",
+    "workspace": "studio",
+    "questions": ["Show approved hours by project last month", "Only for Design", "What about billable hours?"],
+    "expected": {"metric": "billable_hours", "unit": "hours", "total": 229.5, "rows": [["Orchard", 71.75], ["Beacon", 54.5], ["Meridian", 51.0], ["Summit", 28.25], ["Harbor", 15.0], ["Cobalt", 9.0]]}
+  },
+  {
+    "id": "retail-net",
+    "workspace": "retail",
+    "questions": ["Revenue by region last month"],
+    "expected": {"metric": "net_sales", "unit": "USD", "total": 33524.6, "rows": [["North", 9150.75], ["West", 8854.85], ["East", 8023.85], ["South", 7495.15]]}
+  },
+  {
+    "id": "retail-west",
+    "workspace": "retail",
+    "questions": ["Net sales for West by channel last month"],
+    "expected": {"metric": "net_sales", "unit": "USD", "total": 8854.85, "rows": [["Wholesale", 3109.4], ["Online", 3107.2], ["Store", 2638.25]]}
+  },
+  {
+    "id": "retail-count",
+    "workspace": "retail",
+    "questions": ["Order count by channel this quarter"],
+    "expected": {"metric": "orders", "unit": "orders", "total": 449.0, "rows": [["Online", 155.0], ["Store", 154.0], ["Wholesale", 140.0]]}
+  },
+  {
+    "id": "retail-refunds",
+    "workspace": "retail",
+    "questions": ["Refunds by region last quarter"],
+    "expected": {"metric": "returns", "unit": "USD", "total": 7609.0, "rows": [["West", 3224.15], ["North", 1572.6], ["East", 1502.6], ["South", 1309.65]]}
+  },
+  {
+    "id": "retail-change-metric",
+    "workspace": "retail",
+    "questions": ["Net sales for West by channel last month", "What about orders?"],
+    "expected": {"metric": "orders", "unit": "orders", "total": 44.0, "rows": [["Online", 17.0], ["Store", 15.0], ["Wholesale", 12.0]]}
+  },
+  {
+    "id": "retail-partial",
+    "workspace": "retail",
+    "questions": ["Orders by channel this month", "Compare with the previous period"],
+    "expected": {"metric": "orders", "unit": "orders", "total": 91.0, "rows": [["Store", 36.0, 26.0], ["Online", 31.0, 38.0], ["Wholesale", 24.0, 35.0]], "previous_total": 99.0}
+  },
+  {
+    "id": "retail-empty",
+    "workspace": "retail",
+    "questions": ["Net sales by region in January 2024"],
+    "expected": {"metric": "net_sales", "unit": "USD", "total": 0.0, "rows": []}
+  },
+  {
+    "id": "retail-channel",
+    "workspace": "retail",
+    "questions": ["Orders for Online in June 2025"],
+    "expected": {"metric": "orders", "unit": "orders", "total": 66.0, "rows": [["Total", 66.0]]}
+  },
+  {
+    "id": "ambiguous-hours",
+    "workspace": "studio",
+    "questions": ["Hours by project last month"],
+    "expected": "clarify"
+  },
+  {
+    "id": "ambiguous-sales",
+    "workspace": "retail",
+    "questions": ["Sales by channel this year"],
+    "expected": "clarify"
+  },
+  {
+    "id": "unknown-project",
+    "workspace": "relay",
+    "questions": ["Logged hours for Atlantis last week"],
+    "expected": "clarify"
+  },
+  {
+    "id": "unknown-dimension",
+    "workspace": "retail",
+    "questions": ["Net sales by salesperson last month"],
+    "expected": "clarify"
+  },
+  {
+    "id": "unknown-metric",
+    "workspace": "studio",
+    "questions": ["Budget by project this month"],
+    "expected": "clarify"
+  }
+]

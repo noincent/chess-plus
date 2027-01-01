@@ -1,0 +1,48 @@
+id = "retail"
+name = "Northline Goods"
+description = "Orders and refunds · synthetic storefront"
+database = "retail.sqlite"
+table = "purchases"
+date_column = "placed_on"
+as_of = 2026-06-18
+examples = [
+  "Net sales by region last month",
+  "Orders by channel this quarter",
+  "Refunds by region last quarter",
+  "Net sales for West by channel last month"
+]
+[ambiguous]
+sales = ["net_sales", "orders"]
+
+[dimensions.region]
+label = "Region"
+column = "territory"
+aliases = ["regions"]
+[dimensions.channel]
+label = "Channel"
+column = "source"
+aliases = ["channels", "sales channel"]
+
+[metrics.net_sales]
+label = "Net sales"
+definition = "Order amount less refunds, attributed to the original order date. Excludes tax."
+unit = "USD"
+aliases = ["sales revenue", "revenue"]
+column = "amount_cents"
+subtract = "refunded_cents"
+divisor = 100
+
+[metrics.orders]
+label = "Orders"
+definition = "Number of orders placed, including orders later refunded."
+unit = "orders"
+aliases = ["order count", "number of orders"]
+count = true
+
+[metrics.returns]
+label = "Refunds"
+definition = "Money refunded, attributed to the original order date."
+unit = "USD"
+aliases = ["refunds issued", "refunded amount"]
+column = "refunded_cents"
+divisor = 100

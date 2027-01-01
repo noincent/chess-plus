@@ -1,0 +1,51 @@
+id = "studio"
+name = "Atlas Studio"
+description = "Project time and approvals · synthetic timesheets"
+database = "studio.sqlite"
+table = "time_entries"
+date_column = "work_date"
+as_of = 2026-06-18
+examples = [
+  "Show approved hours by project last month",
+  "Top 3 projects by billable hours last quarter",
+  "Logged hours by team this month",
+  "Approved hours for Design by project in May 2026"
+]
+
+[ambiguous]
+hours = ["logged_hours", "approved_hours", "billable_hours"]
+
+[dimensions.project]
+label = "Project"
+column = "project"
+aliases = ["projects"]
+[dimensions.team]
+label = "Team"
+column = "team"
+aliases = ["teams", "department", "departments"]
+
+[metrics.logged_hours]
+label = "Logged hours"
+definition = "All time entered, including pending entries."
+unit = "hours"
+aliases = ["hours logged", "hours worked", "work hours", "time logged", "hours did we log"]
+column = "minutes"
+divisor = 60
+
+[metrics.approved_hours]
+label = "Approved hours"
+definition = "Time approved by a lead, including non-billable work."
+unit = "hours"
+aliases = ["hours approved", "approved time", "approved hours did we record"]
+column = "minutes"
+divisor = 60
+where = { status = "approved" }
+
+[metrics.billable_hours]
+label = "Billable hours"
+definition = "Approved time marked as chargeable to a client."
+unit = "hours"
+aliases = ["hours billed", "billed hours", "billable time"]
+column = "minutes"
+divisor = 60
+where = { status = "approved", chargeable = 1 }

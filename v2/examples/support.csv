@@ -1,0 +1,12 @@
+opened_on,site_name,queue_name,contact_channel,state,resolution_minutes,missed_sla,note
+2026-05-02,Harbor,Billing,Email,resolved,30,0,Invoice copy
+2026-05-08,Harbor,Access,Chat,resolved,90,1,Account recovery
+2026-05-11,Harbor,Billing,Chat,resolved,45,0,"Invoice, correction"
+2026-05-14,Harbor,Access,Email,resolved,15,0,Invite expired
+2026-05-22,Harbor,Billing,Email,resolved,120,1,Refund
+2026-05-26,Ridge,Shipping,Phone,resolved,300,1,Tracking code
+2026-06-03,Harbor,Billing,Chat,resolved,30,0,Duplicate line
+2026-06-05,Harbor,Access,Email,resolved,75,1,Role update
+2026-06-09,Harbor,Billing,Email,resolved,45,0,Receipt
+2026-06-13,Harbor,Billing,Chat,open,0,1,Status request
+2026-06-17,Harbor,Access,Chat,resolved,15,0,New sign-in

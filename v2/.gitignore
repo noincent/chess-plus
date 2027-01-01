@@ -1,0 +1,16 @@
+.venv/
+*.sqlite
+*.sqlite-*
+*.db-*
+.env*
+local/
+*.egg-info/
+.ruff_cache/
+build/
+dist/
+__pycache__/
+*.pyc
+*.db
+*.template.json
+*.receipt.json
+node_modules/

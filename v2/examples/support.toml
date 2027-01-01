@@ -1,0 +1,57 @@
+# One row per ticket. All reporting periods refer to the date it opened.
+id = "support"
+name = "Harbor support"
+description = "Synthetic support tickets grouped by opening date"
+database = "support.sqlite"
+table = "tickets"
+date_column = "opened_on"
+as_of = 2026-06-18
+examples = [
+  "Tickets by queue last month",
+  "Resolution hours by channel this month",
+  "Breaches by queue last month",
+  "Tickets for Billing by channel this month"
+]
+
+# Only Harbor rows and mapped columns enter the database. The CSV note is omitted.
+[scope]
+site = "Harbor"
+
+[dimensions.site]
+label = "Site"
+column = "site_name"
+aliases = ["sites"]
+
+[dimensions.queue]
+label = "Queue"
+column = "queue_name"
+aliases = ["queues"]
+
+[dimensions.channel]
+label = "Channel"
+column = "contact_channel"
+aliases = ["channels"]
+
+[metrics.tickets]
+label = "Tickets"
+definition = "All tickets opened in the period, including unresolved tickets."
+unit = "tickets"
+aliases = ["ticket count", "requests"]
+count = true
+
+[metrics.resolution_hours]
+label = "Resolution hours"
+definition = "Total time to resolution for resolved tickets opened in the period."
+unit = "hours"
+aliases = ["resolution time"]
+column = "resolution_minutes"
+divisor = 60
+where = { state = "resolved" }
+
+[metrics.breaches]
+label = "Breaches"
+definition = "Tickets opened in the period flagged as having missed the service deadline."
+unit = "tickets"
+aliases = ["sla breaches", "missed deadlines"]
+count = true
+where = { missed_sla = 1 }

@@ -1,263 +1,80 @@
-# CHESS+: Enhanced Contextual SQL Synthesis with Chat Capabilities
+# CHESS+ · Local reporting in plain English
 
-This repository contains an enhanced version of CHESS (Contextual Harnessing for Efficient SQL Synthesis), extending it with interactive chat capabilities and additional components.
+A project lead asks **“How many approved hours did we record last month?”** A second team tracks the same work in seconds, uses different column names and records approval as a flag. Can they run the same report and check the answer?
 
-## Original CHESS Framework
-This project builds upon the original CHESS framework, which addresses text-to-SQL translation through four specialized agents:
+CHESS+ turns a question into a small reporting plan. Each workspace maps that plan to its own SQLite table or view. Inspect the executed SQL, refine a result, save a reusable template or export a receipt to check later. The default planner uses a limited English grammar and runs offline. A local model is optional.
 
-1. **Information Retriever (IR)**: Extracts relevant data
-2. **Schema Selector (SS)**: Prunes large schemas
-3. **Candidate Generator (CG)**: Generates high-quality candidates
-4. **Unit Tester (UT)**: Validates queries through LLM-based testing
+![Three questions in Atlas Studio. May approved time was 1,212.5 hours, down from 1,296 in April. Design had the largest change.](v2/docs/workbench.png)
 
-## New Features
+## Try it in a terminal
 
-### Interactive Chat Capabilities
-The enhanced version introduces interactive chat functionality through new specialized components:
+Use Python 3.11+ with SQLite window functions. The CLI uses the standard library. Start in the repository root and stay in `v2` for all commands below.
 
-1. **Chat Context Analyzer**: Understands user intent and conversation flow
-2. **Response Generator**: Produces natural language responses
-3. **SQL Executor**: Manages query execution and result formatting
-4. **Enhanced Information Retriever**: Improved keyword extraction and context management
-
-### Key Enhancements
-- **Interactive Sessions**: Maintain context across multiple queries
-- **Natural Conversations**: More intuitive interaction with the SQL generation system
-- **Result Formatting**: Clean presentation of query results
-- **Context-Aware Responses**: Improved understanding of follow-up questions
-
-## Installation and Setup
-
-1. **Clone the repository**:
-    ```bash
-    git clone https://github.com/noincent/chess-plus.git
-    cd chess-plus-main
-    ```
-
-2. **Set up Python virtual environment** (Python 3.8+ recommended):
-    ```bash
-    python3 -m venv venv
-    source venv/bin/activate  # On Windows: .\venv\Scripts\activate
-    pip install -r requirements.txt
-    ```
-
-3. **Configure environment variables**:
-    - Copy `dotenv_copy` to `.env`:
-      ```bash
-      cp dotenv_copy .env
-      ```
-    - Edit `.env` and fill in your API keys and configuration
-
-
-
-
-
-## Project Structure
-```
-CHESS/
-├── src/           # Core source code
-├── run/           # Configuration files
-├── templates/     # SQL templates
-└── logs/          # Log files
+```sh
+cd v2
+python3 -m chessplus ask "Show approved hours by project last month" \
+    "Break that down by team" "Compare with the previous period"
 ```
 
+The demo fixes today at June 18, 2026. Atlas shows **1,212.5 hours** in May versus **1,296** in April. Design fell by 101.25 hours. Engineering and Research both grew, so the total fell by only 83.5. These are synthetic timesheets. The chart above shows this exact conversation.
 
-## Supporting Other LLMs
+## Open the workbench
 
-To use your own LLM, modify the `get_llm_chain(engine, temperature, base_uri=None)` function and add your LLM in `run/langchain_utils.py`.
-
-
-## Web Interface Integration
-
-CHESS+ provides a FastAPI-based web interface that allows easy integration with any frontend application. The web server exposes a RESTful API that handles natural language queries and returns SQL responses.
-
-### Starting the Web Server
-
-1. **Run the web server**:
-   ```bash
-   python web_interface.py
-   ```
-   The server will start on `http://0.0.0.0:8010`
-
-### API Endpoints
-
-#### POST /create_session
-Creates a new chat session.
-
-**Request Format**:
-```json
-{
-    "user_id": "unique_user_identifier",
-    "db_id": "optional_database_id"  // defaults to "wtl_employee_tracker"
-}
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -r requirements-web.txt
+python -m chessplus serve
 ```
 
-**Response Format**:
-```json
-{
-    "session_id": "generated_uuid",
-    "db_id": "database_id",
-    "user_id": "user_id"
-}
+Open [localhost](http://127.0.0.1:8765/). The first result uses the Atlas demo. Choose **New analysis** and ask “Hours by project last month”. Pick **Approved hours**, then **Only for Design**. Open **SQL** to check the actual statement and bound values. Choose any earlier question to branch from that result.
+
+Try **Export → Save template**, switch to **Relay Works**, then choose **Load template**. Relay applies its own mappings and returns 315.25 hours for Design, compared with Atlas's 286.25. Switch to **Northline Goods** to try “Net sales by region last month”. The hours template will be rejected there.
+
+## Two kinds of reuse
+
+A **template** carries the business definition and plan without SQL or result rows. A **receipt** contains the question, plan, executed SQL, bindings and results. Keep both private if their labels, filters or contents are sensitive. Each save requires a fresh path.
+
+```sh
+mkdir -p local
+python3 -m chessplus ask "Approved hours by project last month" --save-template local/monthly.json
+python3 -m chessplus run local/monthly.json --workspace relay --save local/relay.json
+python3 -m chessplus replay local/relay.json
 ```
 
-#### POST /generate
-Processes natural language queries using an existing session.
+The last command should say `MATCH` and report 1,258.75 hours. Replay recompiles the plan and compares the results. An edited SQL string in a receipt is never executed. See [what a match establishes](v2/docs/design.md#what-replay-checks).
 
-**Request Format**:
-```json
-{
-    "prompt": "Your natural language query",
-    "session_id": "session_id_from_create_session"
-}
+## Use another business workflow
+
+[Import the support CSV or connect a SQLite view](v2/docs/workspaces.md). The example scopes a shared export to one site, omits the free-text notes and counts tickets that missed a service deadline. It needs one profile and no Python changes.
+
+| Workspace | A question to try | How it is computed |
+| --- | --- | --- |
+| [Atlas Studio](v2/chessplus/profiles/studio.toml) | Approved hours by project last month | Approved minutes ÷ 60 |
+| [Relay Works](v2/chessplus/profiles/relay.toml) | Same question | Signed-off seconds ÷ 3,600 |
+| [Northline Goods](v2/chessplus/profiles/retail.toml) | Net sales by region last month | Order cents less refunds, divided by 100 |
+| [Support CSV](v2/examples/support.toml) | Breaches by queue last month | Count of flagged tickets by opening date |
+
+## Scope and evidence
+
+This is a single-operator local prototype for small, curated exports. It supports one additive metric, one grouping, exact filters, date periods, rankings and previous-period comparisons. The operator defines the data grain and business rules. There is no multi-user authorization, arbitrary join discovery or guarantee that a valid plan captures a person's intent.
+
+```sh
+python3 -m chessplus evaluate
+# In the virtual environment, for API and integration tests
+python -m pip install -r requirements-test.txt
+python -m unittest discover -s tests -v
 ```
 
-**Response Format**:
-```json
-{
-    "result": "Natural language response from CHESS"
-}
-```
+The [24 authored regressions](v2/chessplus/cases.json) cover 14 single questions, five conversations and five clarification cases. They measure behavior on fixed examples. The [compiler tests](v2/tests/test_engine.py) also load identical facts into two schemas to check for unit and approval errors. There is no claim of accuracy on unseen data or live model performance.
 
-#### POST /end_session/{session_id}
-Explicitly ends a chat session.
+[Architecture and API](v2/docs/design.md) · [Onboarding and examples](v2/docs/workspaces.md) · [Alternatives and tradeoffs](v2/docs/alternatives.md) · [Testing and optional Ollama](v2/docs/testing.md)
 
-**Response Format**:
-```json
-{
-    "message": "Session ended successfully"
-}
-```
+## History and attribution
 
-### Testing with curl
+The [original CHESS+](https://github.com/noincent/chess-plus/blob/8e777c91f735e27ce6d3b179d6dfd8d8bf56a9fb/README.md) extended the CHESS research framework with conversational context, a web interface and SQL translation. Those sources remain in the repository. The reporting engine under `v2/` is a separate implementation with its own setup. It imports no legacy code or data. Its evaluation is unrelated to the original research benchmark.
 
-You can test the API directly using curl commands. First, install jq for better JSON formatting:
-```bash
-sudo apt install jq
-```
-
-Then run these commands in sequence:
-
-1. Create a new session:
-```bash
-curl -X POST http://localhost:8010/create_session \
--H "Content-Type: application/json" \
--d '{"user_id": "test_user", "db_id": "wtl_employee_tracker"}' | jq
-```
-
-2. Store the session ID (replace YOUR_SESSION_ID with the id from previous response):
-```bash
-export SESSION_ID="YOUR_SESSION_ID"
-```
-
-3. Make a query:
-```bash
-curl -X POST http://localhost:8010/generate \
--H "Content-Type: application/json" \
--d "{\"prompt\": \"Show me all employees\", \"session_id\": \"$SESSION_ID\"}" | jq
-```
-
-4. Make a follow-up query:
-```bash
-curl -X POST http://localhost:8010/generate \
--H "Content-Type: application/json" \
--d "{\"prompt\": \"How many of them are in sales?\", \"session_id\": \"$SESSION_ID\"}" | jq
-```
-
-5. End the session:
-```bash
-curl -X POST "http://localhost:8010/end_session/$SESSION_ID" | jq
-```
-
-### Frontend Integration Example
-
-```javascript
-// Example frontend usage
-async function chatWithCHESS() {
-    // Step 1: Create a new session
-    const sessionResponse = await fetch('http://localhost:8010/create_session', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            user_id: 'user123',
-            db_id: 'employee_db'
-        })
-    });
-    const { session_id } = await sessionResponse.json();
-
-    // Step 2: Use the session for queries
-    const queryResponse = await fetch('http://localhost:8010/generate', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-            prompt: "Show me all employees in the sales department",
-            session_id: session_id
-        })
-    });
-    const result = await queryResponse.json();
-    console.log(result.result);
-
-    // Step 3: End the session when done
-    await fetch(`http://localhost:8010/end_session/${session_id}`, {
-        method: 'POST'
-    });
-}
-```
-
-### Session Management
-The web interface uses a session-based system to maintain conversation context:
-
-1. **Creating Sessions**: 
-   - Each conversation starts with a new session
-   - Sessions are unique even for the same user and database
-   - Use `/create_session` to start a fresh conversation
-
-2. **Using Sessions**:
-   - Include the `session_id` with each query
-   - Sessions maintain conversation context
-   - Invalid or expired sessions return 400 error
-
-3. **Ending Sessions**:
-   - Sessions can be explicitly ended using `/end_session`
-   - Start a new session to begin a fresh conversation
-
-### CORS Configuration
-The web interface has CORS enabled and allows:
-- All origins (`*`)
-- All methods
-- All headers
-- Credentials
-
-### Error Handling
-The API returns standard HTTP status codes:
-- `400`: Bad Request (invalid input or expired session)
-- `404`: Session not found (when ending session)
-- `500`: Internal Server Error
-
-## Troubleshooting
-
-1. **Missing API Keys**: Ensure all required API keys are set in `.env`
-2. **Database Connection**: Check if database files exist in the correct location
-3. **Port Conflicts**: If port 8010 is in use, modify the port in the startup command
-
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Submit a pull request
-
-## License
-
-See [LICENSE](LICENSE) file for details.
-
-## Attribution
-
-This project is based on the original CHESS framework. If you use this enhanced version in your research, please cite both this repository and the original CHESS paper:
+The repository retains the [Apache 2.0 license](LICENSE). Credit the original [CHESS paper](https://arxiv.org/abs/2405.16755) and this repository when building on that work.
 
 ```bibtex
 @article{talaei2024chess,
@@ -266,3 +83,4 @@ This project is based on the original CHESS framework. If you use this enhanced 
   journal={arXiv preprint arXiv:2405.16755},
   year={2024}
 }
+```
