@@ -6,6 +6,7 @@ never SQL or result rows. The engine independently validates the finished plan.
 
 import re
 
+from .multilingual import detect_locale, localize
 from .types import Clarify, Plan, Vocabulary
 
 _MONTHS = "january february march april may june july august september october november december"
@@ -102,6 +103,14 @@ def _filter(reader, vocab):
 
 def parse(question: str, vocab: Vocabulary, previous: Plan | None = None) -> Plan:
     """Parse an explicit request or revise only the slots named in a follow-up."""
+    if not isinstance(question, str) or not question.strip() or len(question) > 500:
+        raise Clarify("Ask a question of 1 to 500 characters.")
+    if detect_locale(question) != "en":
+        # Existing English questions may contain non-Latin names from a custom catalog.
+        try:
+            return _parse(question, vocab, previous, suggest=True)
+        except Clarify:
+            return localize(question, vocab, previous, _parse)
     return _parse(question, vocab, previous, suggest=True)
 
 
