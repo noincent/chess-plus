@@ -25,3 +25,7 @@ Three tests would tell us whether to continue.
 3. **Repeat use.** On the next reporting cycle, time the refresh and ask someone else to reconstruct one disputed number from a receipt. If colleagues cannot explain a difference, or reuse saves no work, fix that before adding a connector or a larger model.
 
 The present tradeoffs are real. Operators must define profiles. Inputs need clean, low-cardinality dimensions. The language is limited. SQLite scans and a single-user process are appropriate for small snapshots. Enterprise identity, live warehouses, unrestricted analysis and collaborative dashboards belong outside this prototype.
+
+## Ideas adopted in this version
+
+The reference indicator takes inspiration from [Genie trusted assets](https://docs.databricks.com/aws/en/genie-agents/concepts) and [Cortex Analyst evaluations](https://docs.snowflake.com/en/user-guide/snowflake-cortex/cortex-analyst-evaluations). CHESS+ checks complete monthly aggregates against independent values in the operator's profile. The label only describes the observed numerical match. Restricting a report to a team removes the full-company indicator. Equivalent questions in different languages are checked against the same figures. The implementation is independent of those products.

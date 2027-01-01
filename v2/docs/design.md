@@ -67,3 +67,11 @@ Send the response's `session` field back with the next question to refine it. Om
 ### Operating boundary
 
 Only run this service on a trusted local machine. No sign-in or tenant isolation is provided. Loopback binding and browser origin checks still allow other local processes to reach the server. Real-data mode exposes one operator-selected catalog, including example prose, visible labels and SQL details. Do not put it behind a public proxy. Use approved reporting views or redacted snapshots, and review any exports before sharing. Never load a database or configuration from an untrusted party.
+
+## Language and reference checks
+
+The [multilingual scanner](../chessplus/multilingual.py) recognizes catalog terms and grammatical forms in Russian and Simplified Chinese. It converts phrases to placeholders for the same planner that handles English. A source label that looks like a ranking stays a filter value. Unknown constraints trigger clarification. A translated question can follow an English result using the same session token.
+
+The API accepts `?lang=en`, `?lang=ru` or `?lang=zh` on the catalog and both POST routes. English is the API default. Non-English queries return localized presentation fields under `display` alongside the canonical result. The browser keeps separate histories by language and workspace. Only the language preference persists across reloads. Labels from custom data remain as supplied. Operator-authored descriptions and questions outside the translation catalog require their own translations.
+
+A [reference check](workspaces.md#add-an-independent-numerical-check) compares the complete numerical result of a known report against independent control figures. It is separate from receipt replay, which compares against a previous execution. The reference message itself is excluded from the receipt fingerprint. Recheck with the current profile before relying on a saved message.

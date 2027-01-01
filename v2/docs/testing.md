@@ -64,3 +64,14 @@ python3 -m chessplus evaluate --ollama YOUR_LOCAL_MODEL
 ```
 
 The opt-in sends questions, vocabulary, filter labels and the previous logical plan to the daemon. Result rows and physical schema bindings are excluded. Loopback alone cannot guarantee how the daemon processes data. Review its model aliases and [disable cloud features](https://docs.ollama.com/faq#how-do-i-disable-ollamas-cloud-features) with `OLLAMA_NO_CLOUD=1` in the daemon environment for local use. Test with synthetic data first. Model mode requires an explicit question in the web UI. The unit tests mock the provider and make no claims about a live model.
+
+## Multilingual walkthrough
+
+With the same synthetic server and Node setup as the browser check, run the five-step tour in three languages. Supply a new capture directory or omit it to run without saving files.
+
+```sh
+NODE_PATH="$PWD/local/node_modules" node tests/tour.cjs local/tour
+for lang in en ru zh; do python3 -m chessplus replay "local/tour/$lang.json"; done
+```
+
+The test checks the active workspace, grouping, monthly checks, the 3,600-second conversion, JSON exports, mobile layout and language history. All three receipts must agree on the result fingerprint. The README animation uses eight Chrome captures from these steps, shown for three seconds each. The demo uses real queries on synthetic records. The optional Ollama path and operator-supplied profiles never auto-run the walkthrough.
