@@ -53,3 +53,22 @@ Only simple identifiers made of letters, digits and underscores are accepted, st
 ## Phrases for the default planner
 
 Try “Top 3 projects by billable hours last quarter”, “Only for Design”, “Break that down by team”, “What about logged hours?”, “Compare with the previous period”, “No comparison”, “Clear filters”, “Remove limit” or “Overall total”. Months can use `2026-05` or “May 2026”. Use a fresh explicit metric question to start over. Unknown terms, multiple groupings and unsupported date comparisons can require clarification.
+
+## Add an independent numerical check
+
+Keep a signed-off month from a spreadsheet or a separate query as a reference. For instance, append this to the support example profile before running `check`.
+
+```toml
+[[references]]
+month = 2026-05-01
+metric = "tickets"
+group_by = "queue"
+scope = { site = "Harbor" }
+unit = "tickets"
+total = 5
+values = { Access = 2, Billing = 3 }
+```
+
+Use the first day of a complete calendar month and amounts at reporting precision. The demo time and sales profiles include April and May figures obtained with separate SQL aggregations. Replace these before reusing the profiles for new sources. Reference figures themselves may be confidential.
+
+`check` runs each applicable reference, exiting 1 on disagreement. When a full monthly report has a matching reference, the result includes a match or warning. It compares the unit, total and every group. Period comparisons require both months. Restricted scopes, filtered questions, rankings and partial periods cannot inherit a check for the full month. No indicator means no applicable check. A match establishes numerical agreement with the supplied figures. It cannot establish the user's intent, validate the source or certify the planner.

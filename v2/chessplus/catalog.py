@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
 
+from .references import Reference, references
 from .types import Vocabulary
 
 
@@ -142,6 +143,7 @@ class Workspace:
     scope: dict[str, str | int]
     vocab: Vocabulary
     examples: tuple[str, ...]
+    references: dict[tuple[str, str, str], Reference]
 
     @property
     def scope_label(self):
@@ -185,7 +187,7 @@ def read_catalog(path: Path):
         "dimensions",
         "examples",
     ]
-    fields(config, required, ["as_of", "ambiguous", "scope", "visible_metrics"])
+    fields(config, required, ["as_of", "ambiguous", "scope", "visible_metrics", "references"])
     anchor = config.get("as_of", date.today())
     require(type(anchor) is date and 1900 <= anchor.year <= 9998, "Use a TOML date for as_of")
     db = (Path(path).parent / string(config["database"])).resolve()
@@ -215,6 +217,7 @@ def read_catalog(path: Path):
         options = words(keys)
         require(len(set(options)) >= 2 and set(options) <= metrics.keys(), "Invalid ambiguity rule")
         choices[string(phrase)] = options
+    all_metrics = metrics
     if "visible_metrics" in config:
         visible = set(words(config["visible_metrics"]))
         require(visible and visible <= metrics.keys(), "Unknown or empty visible_metrics")
@@ -254,6 +257,7 @@ def read_catalog(path: Path):
         scope,
         vocab,
         examples,
+        references(config.get("references", []), all_metrics, dims, scope, metrics),
     )
 
 

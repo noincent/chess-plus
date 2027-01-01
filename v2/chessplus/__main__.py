@@ -10,7 +10,7 @@ from pathlib import Path
 from .catalog import read_catalog
 from .conversation import Reports
 from .demo import seed
-from .engine import replay, validate
+from .engine import replay, run, validate
 from .language import parse
 from .types import Clarify
 
@@ -74,7 +74,14 @@ def main(args, tmp):
         for question in ws.examples:
             validate(ws, parse(question, ws.vocab))
         print("Example questions parsed.")
-        return 0
+        failures = 0
+        for ref in ws.references.values():
+            check = run(ws, ref.plan)["reference"]
+            passed = check and check["matched"]
+            print("MATCH" if passed else "CHECK FAILED", ref.plan.period, ref.metric, ref.group)
+            if not passed:
+                failures += 1
+        return int(bool(failures))
     planner = parse
     if getattr(args, "ollama", None):
         from .ollama import OllamaPlanner
@@ -132,6 +139,8 @@ def main(args, tmp):
             print(report["message"], *report["suggestions"], sep="\n  ")
         else:
             print(f"\n{question}\n{report['answer']} [{report['trace_id']}]")
+            if review := report["reference"]:
+                print(review["description"])
             for row in report["rows"]:
                 previous = "" if row["previous"] is None else f" (previous {row['previous']})"
                 print(f"  {row['label']}  {row['value']}{previous}")

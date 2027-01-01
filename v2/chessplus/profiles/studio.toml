@@ -49,3 +49,39 @@ aliases = ["hours billed", "billed hours", "billable time"]
 column = "minutes"
 divisor = 60
 where = { status = "approved", chargeable = 1 }
+
+[[references]]
+month = 2026-05-01
+metric = "approved_hours"
+group_by = "team"
+scope = {}
+unit = "hours"
+total = 1212.5
+values = { Design = 286.25, Engineering = 350.0, Operations = 276.5, Research = 299.75 }
+
+[[references]]
+month = 2026-04-01
+metric = "approved_hours"
+group_by = "team"
+scope = {}
+unit = "hours"
+total = 1296.0
+values = { Design = 387.5, Engineering = 316.5, Operations = 312.0, Research = 280.0 }
+
+[[references]]
+month = 2026-05-01
+metric = "approved_hours"
+group_by = "project"
+scope = {}
+unit = "hours"
+total = 1212.5
+values = { Beacon = 302.25, Cobalt = 91.5, Harbor = 83.25, Meridian = 325.5, Orchard = 237.75, Summit = 172.25 }
+
+[[references]]
+month = 2026-04-01
+metric = "approved_hours"
+group_by = "project"
+scope = {}
+unit = "hours"
+total = 1296.0
+values = { Beacon = 292.0, Cobalt = 67.75, Harbor = 117.5, Meridian = 339.5, Orchard = 264.25, Summit = 215.0 }

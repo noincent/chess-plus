@@ -46,3 +46,21 @@ unit = "USD"
 aliases = ["refunds issued", "refunded amount"]
 column = "refunded_cents"
 divisor = 100
+
+[[references]]
+month = 2026-05-01
+metric = "net_sales"
+group_by = "region"
+scope = {}
+unit = "USD"
+total = 33524.6
+values = { East = 8023.85, North = 9150.75, South = 7495.15, West = 8854.85 }
+
+[[references]]
+month = 2026-04-01
+metric = "net_sales"
+group_by = "region"
+scope = {}
+unit = "USD"
+total = 33048.15
+values = { East = 9954.3, North = 7286.3, South = 8215.4, West = 7592.15 }

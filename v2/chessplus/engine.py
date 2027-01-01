@@ -8,6 +8,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 from .calendar import periods
 from .catalog import CatalogError, Workspace, ident, inspect_source, readonly
+from .references import check_result
 from .types import Clarify, Plan
 
 
@@ -222,6 +223,7 @@ def run(ws: Workspace, plan: Plan):
         "params": params,
         "answer": answer,
     }
+    report["reference"] = check_result(ws, plan, report)
     report["trace_id"] = digest(report)
     return report
 

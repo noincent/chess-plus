@@ -31,6 +31,8 @@ jobs:
       - name: Test the standard-library path before installing web dependencies
         run: |
           python -m chessplus evaluate
+          python -m chessplus init local/samples
+          for profile in local/samples/*.toml; do python -m chessplus check "$profile"; done
           python -m chessplus ask 'Approved hours by team last month' --save-template report.json
           python -m chessplus run report.json --workspace relay --save receipt.json
           python -m chessplus replay receipt.json
